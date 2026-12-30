@@ -1,0 +1,28 @@
+# ReXGlue manifest for Just Cause 2 (Xbox 360, title 534307E7, default.xex 0.0.0.1).
+# stage.py copies this file to local/, where the code generator runs. The addresses below belong
+# to these two executables; game_fixes.cpp explains the hooks.
+
+[project]
+name = "jc2"
+sdk_version = "0.13.1"
+game_root = "input"
+
+[entrypoint]
+file_path = "input/default.xex"
+out_directory_path = "generated/default"
+
+# The C runtime's setjmp and longjmp inside the executable (used by Lua and by two XDK libraries).
+# The generator has to know which two functions these are.
+setjmp_address = 0x82D01CB0
+longjmp_address = 0x82D01990
+
+# The online service's thread found no connection and is about to look again without a pause.
+[[entrypoint.midasm_hook]]
+address = 0x8233CFF0
+name = "Jc2OfflineRetry"
+
+# The path finding library, which the game loads by name while it runs.
+[[modules]]
+guest_path = "pathengine.dll"
+file_path = "input/PathEngine.dll"
+out_directory_path = "generated/pathengine"
