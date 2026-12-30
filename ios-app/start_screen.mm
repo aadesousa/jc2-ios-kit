@@ -10,6 +10,7 @@
 #include "controllers.h"
 #include "disc_check.h"
 #import "menu_list.h"
+#include "picture.h"
 
 namespace {
 
@@ -228,6 +229,7 @@ std::string RunStartScreen() {
     }
   }
   std::fprintf(stderr, "Start: %s\n", image.lastPathComponent.UTF8String);
+  picture::SetSafeArea(window.safeAreaInsets.left, window.safeAreaInsets.right);
   window.hidden = YES;
   window.rootViewController = nil;
   return image.fileSystemRepresentation;

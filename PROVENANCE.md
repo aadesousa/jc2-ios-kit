@@ -1,7 +1,7 @@
 # Where the files of this kit come from
 
 This file lists every part of the kit and of the build, with its origin and its licence. Written on 2026-12-29 for the first commit of the
-repository.
+repository, brought up to date on 2026-12-30 for build 10.
 
 ## In short
 
@@ -26,7 +26,7 @@ ibuhs published iPhone ports of other Xbox 360 games made with the same tools:
 - [ibuhs/ac3ios](https://github.com/ibuhs/ac3ios)
 
 They are public but carry no licence. ibuhs was asked for one on 2026-12-25
-([issue 1 of BatmanACiOS](https://github.com/ibuhs/BatmanACiOS/issues/1)) and had not answered by 2026-12-29. No answer is not
+([issue 1 of BatmanACiOS](https://github.com/ibuhs/BatmanACiOS/issues/1)) and had not answered by 2026-12-30. No answer is not
 permission, and we do not claim any. **If ibuhs wants this part gone, an issue in this repository or an answer there is enough, and it
 will be taken down.**
 
@@ -46,7 +46,7 @@ has those files, some of them changed since. A second rewrite was not done here.
 | `ios-app/gpu_hold.mm`, the first comment of `ios-app/gpu_hold.h` | `ios-app/guest_hooks.mm` (ac3ios), `metal-driver/metal_driver.mm` | still resembles it |
 | `ios-app/remoteio.mm` | `ios-app/remoteio.mm` | still resembles it |
 | `ios-app/cpu_log.h` | `ios-app/cpu_report.h` | still resembles it |
-| `ios-app/metal_options.h` | `renderer_options.h` | still resembles it; three of the options are ours |
+| `ios-app/metal_options.h` | `renderer_options.h` | still resembles it; five of the options are ours |
 | `ios-app/Info.plist.in` | `ios-app/Info.plist.in` | still resembles it; mostly Apple's keys |
 | `ios-app/CMakeLists.txt`, `ios-cpu/CMakeLists.txt` | the files of the same name | still resemble them |
 | `game_fixes.cpp`: the class `PollingPause` and the hook on `sub_821B9CA0` | `game_fixes.cpp` | still resemble it; the other hooks are ours |
@@ -73,68 +73,86 @@ the shared lines are.
 |---|---|---|
 | .gitignore | 0% (0 of 1) | - |
 | LICENSE | 0% (0 of 28) | - |
-| README.md | 1% (3 of 215) | not listed (15% or less) |
+| README.md | 1% (3 of 231) | not listed (15% or less) |
+| ammo_mod.cpp | 9% (4 of 46) | not listed (15% or less) |
+| ammo_mod.h | 0% (0 of 6) | - |
 | build_ipa.sh | 1% (1 of 87) | not listed (15% or less) |
 | disc-manifest.json | 0% (0 of 6) | - |
-| frame_pacing.cpp | 4% (6 of 166) | not listed (15% or less) |
-| game_fixes.cpp | 4% (6 of 138) | not listed (15% or less) |
-| game_fixes.h | 0% (0 of 12) | - |
+| forest_draws.cpp | 6% (4 of 71) | not listed (15% or less) |
+| frame_pacing.cpp | 3% (9 of 349) | not listed (15% or less) |
+| game_fixes.cpp | 4% (7 of 171) | not listed (15% or less) |
+| game_fixes.h | 5% (1 of 19) | not listed (15% or less) |
 | grapple_mod.cpp | 11% (6 of 56) | not listed (15% or less) |
 | grapple_mod.h | 0% (0 of 6) | - |
-| ios-app/CMakeLists.txt | 3% (4 of 159) | not listed (15% or less) |
-| ios-app/Info.plist.in | 18% (6 of 33) | The XML and DOCTYPE lines, `<plist version="1.0">` and three of Apple's key names |
+| ios-app/CMakeLists.txt | 2% (4 of 168) | not listed (15% or less) |
+| ios-app/Info.plist.in | 17% (6 of 35) | The XML and DOCTYPE lines, `<plist version="1.0">` and three of Apple's key names |
 | ios-app/controllers.h | 8% (3 of 39) | not listed (15% or less) |
 | ios-app/controllers.mm | 13% (26 of 204) | not listed (15% or less) |
 | ios-app/cpu_log.h | 10% (7 of 71) | not listed (15% or less) |
 | ios-app/disc_check.cpp | 7% (15 of 225) | not listed (15% or less) |
 | ios-app/disc_check.h | 12% (2 of 16) | not listed (15% or less) |
-| ios-app/exception_log.h | 12% (4 of 33) | not listed (15% or less) |
+| ios-app/exception_log.h | 11% (4 of 35) | not listed (15% or less) |
 | ios-app/gpu_hold.h | 6% (1 of 16) | not listed (15% or less) |
 | ios-app/gpu_hold.mm | 11% (6 of 53) | not listed (15% or less) |
 | ios-app/icon.py | 11% (3 of 27) | not listed (15% or less) |
 | ios-app/log_filter.h | 8% (10 of 132) | not listed (15% or less) |
-| ios-app/main.mm | 10% (23 of 240) | not listed (15% or less) |
+| ios-app/main.mm | 8% (23 of 273) | not listed (15% or less) |
 | ios-app/menu_list.h | 8% (2 of 25) | not listed (15% or less) |
-| ios-app/menu_list.mm | 3% (6 of 216) | not listed (15% or less) |
+| ios-app/menu_list.mm | 2% (6 of 240) | not listed (15% or less) |
 | ios-app/metal_driver.h | 13% (4 of 30) | not listed (15% or less) |
-| ios-app/metal_options.h | 6% (2 of 36) | not listed (15% or less) |
+| ios-app/metal_options.h | 4% (2 of 45) | not listed (15% or less) |
 | ios-app/overlay_view.h | 25% (3 of 12) | The UIKit import and the two lines that declare `rex::gpu::IGraphicsSystem` |
 | ios-app/overlay_view.mm | 9% (29 of 322) | not listed (15% or less) |
 | ios-app/pad_input.h | 8% (13 of 171) | not listed (15% or less) |
+| ios-app/picture.h | 11% (2 of 18) | not listed (15% or less) |
+| ios-app/picture.mm | 10% (5 of 50) | not listed (15% or less) |
 | ios-app/pipeline_store.cpp | 6% (15 of 244) | not listed (15% or less) |
 | ios-app/pipeline_store.h | 5% (3 of 55) | not listed (15% or less) |
-| ios-app/preferences.h | 5% (2 of 38) | not listed (15% or less) |
+| ios-app/preferences.h | 4% (2 of 55) | not listed (15% or less) |
 | ios-app/remoteio.mm | 17% (42 of 241) | 21 include lines; 21 lines fixed by ReXGlue's driver and module interfaces or by Apple's API |
 | ios-app/start_screen.h | 17% (1 of 6) | One include line |
-| ios-app/start_screen.mm | 5% (9 of 183) | not listed (15% or less) |
+| ios-app/start_screen.mm | 5% (9 of 185) | not listed (15% or less) |
 | ios-app/vibration.h | 4% (1 of 26) | not listed (15% or less) |
 | ios-app/vibration.mm | 5% (16 of 312) | not listed (15% or less) |
 | ios-app/xxhash.h | 0% (2 of 4557) | not listed (15% or less) |
 | ios-cpu/CMakeLists.txt | 6% (4 of 63) | not listed (15% or less) |
 | jc2_manifest.toml | 26% (5 of 19) | Four keys with values fixed by ReXGlue's manifest format and this layout of folders (`sdk_version`, `game_root`, `file_path`, `out_directory_path`) and the table name `[[entrypoint.midasm_hook]]` |
-| linux-app/CMakeLists.txt | 19% (4 of 21) | `cmake_minimum_required`, the two C++ standard lines and `find_package(rexglue 0.13.1 ...)`, as in the file `rexglue init` writes |
+| linux-app/CMakeLists.txt | 17% (4 of 24) | `cmake_minimum_required`, the two C++ standard lines and `find_package(rexglue 0.13.1 ...)`, as in the file `rexglue init` writes |
 | linux-app/Dockerfile | 0% (0 of 11) | - |
 | linux-app/build.sh | 0% (0 of 12) | - |
 | linux-app/codegen.sh | 0% (0 of 8) | - |
-| linux-app/input_script.cpp | 9% (16 of 177) | not listed (15% or less) |
-| linux-app/main.cpp | 8% (3 of 38) | not listed (15% or less) |
-| linux-app/run.sh | 0% (0 of 37) | - |
+| linux-app/input_script.cpp | 9% (16 of 183) | not listed (15% or less) |
+| linux-app/latency_probe.cpp | 9% (9 of 102) | not listed (15% or less) |
+| linux-app/main.cpp | 5% (3 of 60) | not listed (15% or less) |
+| linux-app/run.sh | 0% (0 of 42) | - |
 | linux-app/shot.sh | 0% (0 of 2) | - |
 | linux-app/stall_thread.py | 8% (3 of 37) | not listed (15% or less) |
-| linux-app/test_stats.cpp | 14% (7 of 49) | not listed (15% or less) |
+| linux-app/test_stats.cpp | 13% (7 of 53) | not listed (15% or less) |
 | load_log.cpp | 4% (9 of 227) | not listed (15% or less) |
 | log_writer.h | 15% (6 of 40) | not listed (15% or less) |
-| pickup_mod.cpp | 5% (7 of 143) | not listed (15% or less) |
+| minimap_mod.cpp | 5% (12 of 260) | not listed (15% or less) |
+| minimap_mod.h | 12% (1 of 8) | not listed (15% or less) |
+| pickup_mod.cpp | 4% (7 of 163) | not listed (15% or less) |
 | pickup_mod.h | 0% (0 of 4) | - |
+| shader_guard.cpp | 9% (15 of 159) | not listed (15% or less) |
+| shader_guard.h | 0% (0 of 7) | - |
+| small_draws.cpp | 4% (2 of 46) | not listed (15% or less) |
 | speed_mod.cpp | 5% (6 of 116) | not listed (15% or less) |
 | speed_mod.h | 0% (0 of 5) | - |
-| stage.py | 5% (4 of 82) | not listed (15% or less) |
+| stage.py | 4% (4 of 99) | not listed (15% or less) |
+| steer_mod.cpp | 5% (8 of 147) | not listed (15% or less) |
+| steer_mod.h | 0% (0 of 4) | - |
+| target_mod.cpp | 7% (16 of 217) | not listed (15% or less) |
+| target_mod.h | 17% (2 of 12) | One include line and the closing line of a namespace |
 | tests/late_sleep.c | 8% (3 of 39) | not listed (15% or less) |
+| tests/latency.py | 2% (1 of 62) | not listed (15% or less) |
 | tests/pad_input_test.cpp | 4% (5 of 122) | not listed (15% or less) |
 | tests/pipeline_store_test.cpp | 5% (8 of 150) | not listed (15% or less) |
 | tests/rumble/UIKit/UIKit.h | 25% (1 of 4) | One import line |
 | tests/rumble/rumble_test.mm | 7% (3 of 46) | not listed (15% or less) |
 | tests/run.sh | 0% (0 of 9) | - |
+| tether_mod.cpp | 5% (11 of 236) | not listed (15% or less) |
+| tether_mod.h | 22% (2 of 9) | One include line and the closing line of a namespace |
 | third-party/ReXGlue-LICENSE | 100% (25 of 25) | ReXGlue's licence text, which those repositories carry too |
 | third-party/XeniOS-LICENSE | 100% (22 of 22) | XeniOS's licence text, which those repositories carry too |
 | third-party/xxHash-LICENSE | 38% (8 of 21) | Common wording of the BSD licences |
@@ -149,10 +167,12 @@ the shared lines are.
 | tools/pipeline_seed/make_seed.py | 2% (6 of 292) | not listed (15% or less) |
 | tools/pipeline_seed/metal_key.cpp | 1% (5 of 432) | not listed (15% or less) |
 | tools/pipeline_seed/metal_key.h | 4% (4 of 91) | not listed (15% or less) |
-| tools/pipeline_seed/record_draws.patch | 15% (14 of 91) | Lines of ReXGlue's source file that the patch quotes, and include lines |
+| tools/pipeline_seed/record_draws.patch | 15% (14 of 91) | not listed (15% or less) |
 | tools/pipeline_seed/stand_ins.cpp | 25% (7 of 28) | Six include lines and the end of a namespace |
 | view_mod.cpp | 6% (5 of 89) | not listed (15% or less) |
 | view_mod.h | 0% (0 of 6) | - |
+| wide_mod.cpp | 5% (7 of 151) | not listed (15% or less) |
+| wide_mod.h | 11% (1 of 9) | not listed (15% or less) |
 
 `PROVENANCE.md` itself and the four icon pictures were not counted.
 
@@ -190,7 +210,9 @@ Parts of our code that follow someone else's published interface or pattern:
 `grapple_mod.cpp` changes five numbers of the grappling hook. Which five, and the new value of four of them, come from the PC mod
 *Increased Grapple Range Speed* 1.1, by comparing its two data files with the game's. The fifth, the range, has a shorter value of our own. The mod's readme says that its author takes
 no credit, because it is a basic change with only a few values edited, and gives the credit to whoever made modding possible. It names no author and has
-no licence. Neither of its files nor its readme is in this kit. The wider view, the sprint, the parachute and the light columns are our own code.
+no licence. Neither of its files nor its readme is in this kit. The other gameplay changes are our own code. Two follow ideas of PC mods by
+Neonalig, without any of their code: `tether_mod.cpp` the mod *Independent Tether*, and `steer_mod.cpp` was written knowing what *JC2-Vehicle-Improvements*
+(MIT) changes. `minimap_mod.cpp` changes values in three of the game's own scripts in memory; the scripts are not here.
 
 ## Used by the build, not included
 

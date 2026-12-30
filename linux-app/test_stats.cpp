@@ -50,6 +50,9 @@ void WatchAudio(const rex::apu::IAudioSystem& audio) {
   g_audio.store(&audio);
 }
 
+uint32_t ProbeFlash(PPCContext& ctx, uint8_t* base);
+void ProbeSwap(uint8_t* base);  // latency_probe.cpp
+
 // The Direct3D library's swap: the one function that calls VdSwap.
 REX_EXTERN(__imp__sub_821BAC58);
 REX_HOOK_RAW(sub_821BAC58) {
@@ -58,7 +61,9 @@ REX_HOOK_RAW(sub_821BAC58) {
   static Clock::time_point last = window_start;
   static int pictures = 0;
   static double longest = 0;
+  ctx.r4.u64 = ProbeFlash(ctx, base);
   __imp__sub_821BAC58(ctx, base);
+  ProbeSwap(base);
   const auto now = Clock::now();
   const double gap = std::chrono::duration<double, std::milli>(now - last).count();
   last = now;

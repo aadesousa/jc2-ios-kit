@@ -5,8 +5,10 @@
 #include "jc2_pch.h"
 
 #include "game_fixes.h"
+#include "wide_mod.h"
 
 #include <atomic>
+#include <bit>
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
@@ -63,6 +65,9 @@ class PollingPause {
 };
 
 std::atomic<bool> g_skip_intros{false};
+
+constexpr uint32_t kControllers = 0x82F202B8;  // where the game keeps the address of its controllers
+uint32_t g_controller_change = 0;              // whose answer was put off; only the main thread uses it
 std::atomic<bool> g_one_strip{false};
 
 }  // namespace
@@ -81,6 +86,7 @@ void jc2::SetOneStrip(bool one_strip) {
 // two strips and draws everything twice. Without multisampling one strip is enough.
 REX_EXTERN(__imp__sub_82895C90);
 REX_HOOK_RAW(sub_82895C90) {
+  constexpr uint32_t kAspect = 0x8319FB08;  // the picture's width by its height, which the game takes for 16:9
   const uint32_t settings = ctx.r3.u32;
   const uint32_t strips = REX_LOAD_U32(settings + 40), multisampling = REX_LOAD_U32(settings + 32);
   const bool change = g_one_strip.load() && strips == 2 && multisampling == 1;
@@ -90,10 +96,21 @@ REX_HOOK_RAW(sub_82895C90) {
     REX_STORE_U32(settings + 40, 1);
     REX_STORE_U32(REX_LOAD_U32(settings + 44) + 12, height);
   }
+  const uint32_t width = jc2::PictureWidth();
+  if (width) {  // wide_mod.cpp; every strip has a rectangle of 16 bytes
+    REX_STORE_U32(settings, width);
+    for (uint32_t i = 0; i < REX_LOAD_U32(settings + 40); ++i) {
+      REX_STORE_U32(REX_LOAD_U32(settings + 44) + 16 * i + 8, width);
+    }
+  }
   std::fprintf(stderr, "App: picture %ux%u, the game asks for %u strips and multisampling %u%s\n",
                static_cast<uint32_t>(REX_LOAD_U32(settings)), static_cast<uint32_t>(REX_LOAD_U32(settings + 4)), strips,
                multisampling, change ? "; changed to 1 strip and none" : "");
+  const uint32_t height = REX_LOAD_U32(settings + 4);
   __imp__sub_82895C90(ctx, base);
+  if (width) {
+    REX_STORE_U32(kAspect, std::bit_cast<uint32_t>(float(width) / float(height)));
+  }
 }
 
 // Asks the teleport manager (r3) to move the player to the matrix in r4, for the next film. With 0 in r5
@@ -157,6 +174,34 @@ REX_HOOK_RAW(sub_82332848) {
     ctx.r3.u64 = script;
   }
   __imp__sub_82332848(ctx, base);
+}
+
+// Tells the game's scripts whether the player's controller is connected, when the system reports a change. r3 is
+// the object that reads the system's messages, one a picture. The runtime reports two changes as soon as the game
+// listens, the fifth and sixth message. The game creates its controllers (0x82F202B8) once a load in the background
+// is done, and shows pictures until then: when that takes longer than about 90 ms, the fifth message comes first, and
+// the game reads from address 0 and crashes. The answer is put off until the controllers exist.
+REX_EXTERN(__imp__sub_8279D810);
+REX_HOOK_RAW(sub_8279D810) {
+  if (REX_LOAD_U32(kControllers) == 0) {
+    g_controller_change = ctx.r3.u32;
+    std::fprintf(stderr, "App: a controller changed before the game was ready, put off\n");
+    return;
+  }
+  __imp__sub_8279D810(ctx, base);
+}
+
+// Reads one of the system's messages, once a picture.
+REX_EXTERN(sub_8279D810);
+REX_EXTERN(__imp__sub_8279DB20);
+REX_HOOK_RAW(sub_8279DB20) {
+  const uint64_t reader = ctx.r3.u64;
+  if (g_controller_change == ctx.r3.u32 && g_controller_change != 0 && REX_LOAD_U32(kControllers) != 0) {
+    g_controller_change = 0;
+    sub_8279D810(ctx, base);
+    ctx.r3.u64 = reader;
+  }
+  __imp__sub_8279DB20(ctx, base);
 }
 
 // Sets up a car body's draw (render block "CarPaint", also its shadow and depth passes). r5 is the

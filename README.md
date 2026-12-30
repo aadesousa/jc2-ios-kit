@@ -14,8 +14,8 @@ to the phone yourself.
   [Known problems](#known-problems).
 - **An app from this kit will stutter more than ours did at first.** Our own latest builds held a set of prepared graphics pipelines. It is
   made from the game's shaders, so it is not here. See [Known problems](#known-problems).
-- **Some gameplay changes are on when you first start it**: a wider view, a longer grapple, a faster sprint and parachute, and lights over
-  pickups. Each has its own switch.
+- **Some gameplay changes are on when you first start it**: a wider view, a longer grapple, a tether that stays, a faster sprint and parachute,
+  double ammunition, sharper steering, a larger minimap, and lights over pickups and last targets. Each has its own switch.
 - **It owes a lot to [ibuhs](https://github.com/ibuhs).** The build uses ibuhs's iOS runtime, and some files here were rewritten from
   ibuhs's iPhone ports. That work has no licence and we have no permission for it. Read [Credit to ibuhs](#credit-to-ibuhs-and-what-has-no-licence).
 
@@ -50,7 +50,7 @@ copy the disc image to the phone and play (step 5).
   `linux-app/input_script.cpp`. The full list is in [PROVENANCE.md](PROVENANCE.md).
 
 Those three repositories have **no licence**. ibuhs was [asked for one](https://github.com/ibuhs/BatmanACiOS/issues/1) on 2026-12-25 and
-had not answered by 2026-12-29. **So this part has no licence from ibuhs, and nobody gave us permission.** We cannot pass on any
+had not answered by 2026-12-30. **So this part has no licence from ibuhs, and nobody gave us permission.** We cannot pass on any
 rights to it, and our MIT licence does not cover it.
 
 **ibuhs: if you want any of this removed, open an issue here or answer there, and it will be taken down.**
@@ -149,17 +149,28 @@ The controls are the game's own, as on the Xbox 360. What the app adds:
 |---|---|---|
 | (hold View and Menu for a second, or tap the screen twice) | | opens the settings during the game. Most rows then count from the next start |
 | Rumble | iPhone | on the controller, the iPhone, both or off, with a test. Not every controller offers rumble on iOS |
+| Quicker controls | on | reads the controller later in each picture, so the game answers sooner |
 | Skip intro logos | on | leaves out the logos before the title screen |
 | Faster graphics, rougher edges | on | draws the picture once instead of twice, without smoothed edges |
 | Longer, faster grapple (mod) | on | see below |
 | Camera view | Wider | original, wider or widest |
 | Faster sprint, Faster parachute | on | about one and a half times the original speed |
+| Free tether | on | a tether between two things stays while you use the hook for something else. Hold D-pad down to pull the two together, hold D-pad up to cut it. A short press picks weapons as always |
+| Double ammo | on | carries twice the ammunition, grenades and explosives. Magazines and pickups are as before |
+| Sharper steering | on | cars, bikes and boats answer the stick sooner. Aircraft are unchanged |
+| Minimap | Large | one and a half times as wide and high, clear of the Dynamic Island; or original |
 | Light columns over pickups | on | a column of light over crates that are not collected yet |
-| Picture | original shape | or fill the screen, which stretches the picture |
+| Red light columns on last targets | on | over what is left to destroy when a settlement needs three things or fewer |
+| Picture | original aspect ratio | *Widescreen* shows more of the world left and right on the whole screen; *Stretched* pulls the original picture wide |
+| Sharper picture | off | enlarges the picture with Apple's MetalFX |
 | Performance stats | off | frame rate, load, memory and temperature |
 | New shaders | wait until ready | or build while playing: no pause, but things can flash black or in wrong colours |
 
-**For the game as it was,** set the grapple, sprint, parachute and light columns to *Off* and the camera view to *Original*.
+**For the game as it was,** set the grapple, tether, ammo, sprint, parachute, steering and both rows of light columns to *Off*, and the camera view and
+the minimap to *Original*.
+
+The tether follows the idea of the PC mod *Independent Tether*, and the steering was made knowing what *JC2-Vehicle-Improvements* does, both by
+Neonalig. No code of either is here.
 
 The grapple's values follow the PC mod *Increased Grapple Range Speed* 1.1. Its readme says that its author takes no credit for it,
 because it only changes a few values, and names nobody. None of the mod's files is used or included here: the app changes five numbers
@@ -186,14 +197,16 @@ code as this kit:
 - start to the title screen, the opening, the first objective and what follows, big fights, driving; one session of 56 minutes without a
   crash. That was an earlier version, from before the gameplay changes were added
 - memory use stayed at about 1.35 GB, and iOS reported at most its second lowest heat level
-- the latest version, which this kit is made from: only a few minutes. Rumble on the controller and the light columns worked. The
-  version before it crashed when the controller's rumble failed; that is fixed, and the crash has not come back in those minutes
+- the version this kit is made from (build 10, 2026-12-30): its player reports that it works great, with the large minimap. How long it was
+  played and which missions were not written down. An earlier version crashed when the controller's rumble failed, another once in the wide
+  picture. The first is fixed; the cause of the second was never found, but a guard was added (`shader_guard.cpp`) and it has not been reported since
 
 **The app made by this kit has not been built.** The builds above were made on an Intel Mac from the same port code, with another bundle
-identifier and our own build script. `build_ipa.sh`, the bundle identifier and the build without prepared pipelines are new in the kit.
-Checked on Linux, from a fresh copy of the kit: step 2; `stage.py` and the translation of step 3 B, which gave the same code, function
-for function, as the one our app is made of; the compilation of the game-specific code for Linux; the download and checksum of the iOS
-runtime package; the CMake configuration of the iPhone app, with stand-ins for Apple's tools; and the tests in `tests/run.sh`.
+identifier and our own build script; the app's own code differs in comments, the wording of a log line,
+an unused function that was left out, and how the prepared pipelines are found. `build_ipa.sh`, the bundle identifier and the build without prepared pipelines are new in the kit.
+Checked on Linux, from a copy of the kit: steps 2 and 3 B, which gave the same code, function for function (76,275 of them), as the one our app
+is made of; and the tests in `tests/run.sh`. All of this port's own files for the Linux test build compile. With the kit's first version, and not again: the download and checksum of the iOS
+runtime package, and the CMake configuration of the iPhone app with stand-ins for Apple's tools.
 Not run for this: `docker build`, the download of the Linux SDK, and anything in step 4 that needs Xcode.
 
 Tested on Linux only (the same translated program with ReXGlue's Vulkan renderer, worked by a scripted controller): the opening film
@@ -212,11 +225,14 @@ Not tested anywhere, as far as we know:
   first time each kind of thing is drawn, which takes 15 to 30 milliseconds each, often dozens at once. What was built is kept, so it
   gets better: in the long session the freezes became rare after about 40 minutes. *New shaders: Build while playing* avoids the wait but can show wrong
   colours for a moment. For developers there is a tool to prepare pipelines beforehand, see `tools/pipeline_seed`.
-- **Driving can feel slow to react,** and the frame rate drops to about 28 there, because the game waits for results from the graphics chip.
+- While driving, an earlier version dropped to about 28 frames a second. This one reads the controller later and draws less that cannot be seen; the
+  frame rate has not been measured again.
+- **A person on a tether comes loose** about five seconds after being tied. That is the game's own rule.
+- With a tether between two things, the D-pad's weapon change happens when you let go, not when you press.
 - The game runs at 30 frames a second. That is its own limit. A mode with 60 is not planned.
 - **Sound effects were reported missing in cutscenes** with the first version. The cause is not known, and nothing was changed for it.
 - The loading screen was black behind its text in the first version, and on Linux. Whether the original is like that is not known.
-- *Fill screen* stretches the picture. It does not show more of the world.
+- In *Widescreen*, the view through a sniper scope and a mission's timers have not been looked at.
 - On Linux one start in seven stood still before the opening film. It has not been reported from the phone.
 - The long grapple can carry you out of a mission's area, which fails the mission by the game's own rule. Turn it off there.
 - There is no Xbox Live: expect the game's online functions not to work.
@@ -250,8 +266,9 @@ version and controller, where in the game it happened, which settings were on, a
 - `jc2_manifest.toml`: what the code generator is told about the two program files. The addresses in all files belong to the
   `default.xex` named in `disc-manifest.json`.
 - `game_fixes.cpp`: waits that now pause, a load that never ended, cars without bodies, the logos, the picture in one piece.
-  `frame_pacing.cpp`: an even 30 pictures a second. `grapple_mod.cpp`, `view_mod.cpp`, `speed_mod.cpp`, `pickup_mod.cpp`: the gameplay
-  changes. `load_log.cpp`: what a long loading screen waits for, in the log.
+  `frame_pacing.cpp`: an even 30 pictures a second, and when the controller is read. `wide_mod.cpp`: the wide picture. `forest_draws.cpp`, `small_draws.cpp`:
+  leave out what cannot be seen. `shader_guard.cpp`: checks shaders before the driver gets them. `grapple_mod.cpp`, `tether_mod.cpp`, `ammo_mod.cpp`,
+  `steer_mod.cpp`, `view_mod.cpp`, `speed_mod.cpp`, `minimap_mod.cpp`, `pickup_mod.cpp`, `target_mod.cpp`: the gameplay changes. `load_log.cpp`: what a long loading screen waits for, in the log.
 - `ios-app`: the app (start screen, settings over the game, controller, rumble, sound driver, graphics store, pause in the background).
   `ios-cpu`: compiles the translated program. `tools/package_ipa.py`: checks and packs the bundle.
 - `linux-app`: a test build for Linux. After step 3 B: `linux-app/build.sh 4`, then `linux-app/run.sh /path/to/JustCause2.iso` starts
@@ -283,4 +300,5 @@ and ReXGlue, the licence texts of others in `third-party`, the game, and everyth
 - [xxHash](https://github.com/Cyan4973/xxHash) by Yann Collet
 - [SDL](https://libsdl.org) 3
 - The PC mod *Increased Grapple Range Speed*, for the grapple's values
+- Neonalig, whose PC mods *Independent Tether* and *JC2-Vehicle-Improvements* gave the ideas for the tether and the steering
 - *Just Cause 2* is by Avalanche Studios, published by Eidos Interactive and Square Enix

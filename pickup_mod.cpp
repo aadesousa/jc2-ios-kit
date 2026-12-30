@@ -1,13 +1,15 @@
-// A tall column of light over every box with armour, cash, a vehicle part or a weapon part that is still there.
+// A tall column of light over every box with armour, cash, a vehicle part or a weapon part that is still there, and over
+// the last things to destroy in a settlement (target_mod.cpp).
 //
 // The columns are drawn by the game itself. It has 64 ribbons for the trails of bullets (class CContrailManager):
-// up to ten points, each with a width and a colour. Every frame the nearest boxes each borrow one or two ribbons, which are
+// up to ten points, each with a width and a colour. Every frame the nearest boxes each borrow one or two of them,
 // laid upright and turned to the camera. A ribbon in use is left alone by the bullets, as with any trail of theirs.
 // The boxes are in a list of the game's own; each one says whether it was collected.
 
 #include "jc2_pch.h"
 
 #include "pickup_mod.h"
+#include "target_mod.h"
 
 #include <algorithm>
 #include <array>
@@ -25,25 +27,31 @@ constexpr uint32_t kCameraManager = 0x82F21F80, kCamera = 16, kCameraPosition = 
 
 constexpr uint32_t kRibbons = 16, kRibbonSize = 12, kRibbonCount = 64;  // in the manager: used, age, the ribbon itself
 constexpr uint32_t kPoints = 32, kPointSize = 44, kStrength = 36;       // in a ribbon
-constexpr uint32_t kPointsPerRibbon = 10;
+constexpr uint32_t kPointsPerRibbon = 9;  // it holds 10; the game adds one without looking
 
 constexpr size_t kMostColumns = 16;
 constexpr float kReach = 1000.0f, kHeight = 46.0f;
 // A column gets wider with the distance, or it would be thinner than a pixel.
-constexpr float kWidth = 0.45f, kWidthPerMetre = 0.0022f;
+constexpr float kWidth = 0.85f, kWidthPerMetre = 0.0022f;
 // The nearest columns get a second, narrow ribbon in the middle, so that they look like light and not like paint.
 constexpr size_t kMostCores = 6;
-constexpr float kCoreReach = 200.0f, kCoreWidth = 0.35f, kAroundCore = 0.55f;
+constexpr float kCoreReach = 200.0f, kCoreWidth = 0.35f, kCoreWhite = 0.4f;
 
 struct Colour {
   float red, green, blue;
 };
-constexpr std::array<Colour, 4> kColours{{
-    {0.35f, 0.65f, 1.0f},  // armour: blue
-    {1.0f, 0.35f, 0.25f},  // weapon part: red
-    {1.0f, 0.75f, 0.2f},   // vehicle part: orange
-    {0.4f, 1.0f, 0.4f},    // cash: green
+// At night the game darkens these a lot and moves orange towards green, so they are full colours and orange is on the red
+// side. Above 1 a value starts again at 0: orange times three is pink.
+constexpr std::array<Colour, 5> kColours{{
+    {0.1f, 0.8f, 1.0f},    // armour: light blue, or it is lost in the sky
+    {0.75f, 0.15f, 1.0f},  // weapon part: violet
+    {1.0f, 0.45f, 0.0f},   // vehicle part: orange
+    {0.15f, 1.0f, 0.2f},   // cash: green
+    {1.0f, 0.04f, 0.02f},  // to destroy: red
 }};
+// Those to destroy stand inside towers and tanks, so their columns are wider and taller.
+constexpr uint32_t kToDestroy = 4;
+constexpr float kToDestroyWidth = 1.4f, kToDestroyHeight = 2.0f;  // times the others
 
 struct Column {
   float x, y, z, distance;
@@ -52,13 +60,14 @@ struct Column {
 
 struct Strip {
   Column column;
-  float width, strength;
+  float width;
+  float white;  // how much white is in it
 };
 
 std::atomic<bool> g_on{false};
 // Only the game's main thread uses these.
-uint32_t g_manager = 0;
-std::vector<uint32_t> g_borrowed;  // addresses of entries in the manager's table
+uint32_t g_manager = 0, g_table = 0;
+std::vector<uint32_t> g_borrowed;  // addresses of entries in that table
 
 float LoadFloat(uint8_t* base, uint32_t address) {
   return std::bit_cast<float>(static_cast<uint32_t>(REX_LOAD_U32(address)));
@@ -79,7 +88,7 @@ std::vector<Column> NearestColumns(uint8_t* base, float x, float y, float z) {
                   LoadFloat(base, pickup + kPosition + 8), 0, REX_LOAD_U32(pickup + kKind)};
     column.distance = std::hypot(column.x - x, column.y - y, column.z - z);
     // A box that is being loaded still stands at 0, 0, 0.
-    if (column.distance < kReach && (column.x != 0 || column.z != 0) && column.kind < kColours.size()) {
+    if (column.distance < kReach && (column.x != 0 || column.z != 0) && column.kind < kToDestroy) {
       columns.push_back(column);
     }
   }
@@ -95,11 +104,12 @@ std::vector<Strip> StripsFor(std::vector<Column> columns) {
   std::sort(columns.begin(), columns.end(), [](const Column& a, const Column& b) { return a.distance < b.distance; });
   std::vector<Strip> strips;
   for (size_t i = 0; i < columns.size(); ++i) {
-    const float width = kWidth + kWidthPerMetre * columns[i].distance;
-    const bool core = i < kMostCores && columns[i].distance < kCoreReach;
-    strips.push_back({columns[i], width, core ? kAroundCore : 1.0f});
-    if (core) {
-      strips.push_back({columns[i], width * kCoreWidth, 1.0f});
+    const Column& column = columns[i];
+    const bool red = column.kind == kToDestroy;
+    const float width = (kWidth + kWidthPerMetre * column.distance) * (red ? kToDestroyWidth : 1.0f);
+    strips.push_back({column, width, 0.0f});
+    if (red || (i < kMostCores && column.distance < kCoreReach)) {
+      strips.push_back({column, width * kCoreWidth, kCoreWhite});
     }
   }
   return strips;
@@ -112,11 +122,10 @@ void Return(uint8_t* base, uint32_t entry) {
 }
 
 // The entry that has been free for the longest time, or 0.
-uint32_t Borrow(uint8_t* base, uint32_t manager) {
+uint32_t Borrow(uint8_t* base, uint32_t table) {
   uint32_t found = 0;
   float oldest = 0;
-  const uint32_t table = REX_LOAD_U32(manager + kRibbons);
-  for (uint32_t i = 0; table && i < kRibbonCount; ++i) {
+  for (uint32_t i = 0; i < kRibbonCount; ++i) {
     const uint32_t entry = table + i * kRibbonSize;
     const float age = LoadFloat(base, entry + 4);
     if (REX_LOAD_U8(entry) == 0 && age > oldest) {
@@ -154,17 +163,19 @@ void Draw(PPCContext& ctx, uint8_t* base, uint32_t entry, const Strip& strip, fl
   side_x /= length;
   side_z /= length;
   const Colour& colour = kColours[column.kind];
+  const auto mixed = [&](float value) { return value + strip.white * (1.0f - value); };
+  const float height = kHeight * (column.kind == kToDestroy ? kToDestroyHeight : 1.0f);
   for (uint32_t i = 0; i < kPointsPerRibbon; ++i) {
     const uint32_t point = ribbon + kPointSize * (i + 1);
     const float share = float(i) / float(kPointsPerRibbon - 1);
     StoreFloat(base, point, column.x);
-    StoreFloat(base, point + 4, column.y + share * kHeight);
+    StoreFloat(base, point + 4, column.y + share * height);
     StoreFloat(base, point + 8, column.z);
     StoreFloat(base, point + 12, strip.width);
-    StoreFloat(base, point + 16, colour.red);
-    StoreFloat(base, point + 20, colour.green);
-    StoreFloat(base, point + 24, colour.blue);
-    StoreFloat(base, point + 28, (1.0f - share) * strip.strength);
+    StoreFloat(base, point + 16, mixed(colour.red));
+    StoreFloat(base, point + 20, mixed(colour.green));
+    StoreFloat(base, point + 24, mixed(colour.blue));
+    StoreFloat(base, point + 28, 1.0f - share);
     // The flat of the ribbon faces this way.
     StoreFloat(base, point + 32, side_x);
     StoreFloat(base, point + 36, 0.0f);
@@ -179,21 +190,34 @@ void Draw(PPCContext& ctx, uint8_t* base, uint32_t entry, const Strip& strip, fl
 REX_EXTERN(__imp__sub_822BAB58);
 REX_HOOK_RAW(sub_822BAB58) {
   const uint32_t manager = ctx.r3.u32;
-  if (g_manager != manager) {
+  const uint32_t table = REX_LOAD_U32(manager + kRibbons);
+  if (g_manager != manager || g_table != table) {
+    // The game made them anew. What was borrowed went with the old ones.
     g_manager = manager;
+    g_table = table;
     g_borrowed.clear();
   }
-  const bool on = g_on.load(std::memory_order_relaxed);
-  if (on || !g_borrowed.empty()) {
+  const bool boxes = g_on.load(std::memory_order_relaxed);
+  const bool on = boxes || jc2::TargetLights();
+  if (table && (on || !g_borrowed.empty())) {
     const uint32_t cameras = REX_LOAD_U32(kCameraManager);
     const uint32_t camera = cameras ? static_cast<uint32_t>(REX_LOAD_U32(cameras + kCamera)) : 0;
     std::vector<Strip> strips;
     if (on && camera) {
       const uint32_t at = camera + kCameraPosition;
       const float x = LoadFloat(base, at), y = LoadFloat(base, at + 4), z = LoadFloat(base, at + 8);
-      strips = StripsFor(NearestColumns(base, x, y, z));
+      std::vector<Column> columns;
+      if (boxes) {
+        columns = NearestColumns(base, x, y, z);
+      }
+      if (jc2::TargetLights()) {
+        for (const jc2::Target& target : jc2::LastTargets(ctx, base, x, y, z)) {
+          columns.push_back({target.x, target.y, target.z, std::hypot(target.x - x, target.y - y, target.z - z), kToDestroy});
+        }
+      }
+      strips = StripsFor(std::move(columns));
       while (g_borrowed.size() < strips.size()) {
-        const uint32_t entry = Borrow(base, manager);
+        const uint32_t entry = Borrow(base, table);
         if (!entry) {
           break;
         }

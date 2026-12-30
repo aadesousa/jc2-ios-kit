@@ -107,6 +107,7 @@ add_library(
   start_screen.mm
   overlay_view.mm
   menu_list.mm
+  picture.mm
   controllers.mm
   vibration.mm
   gpu_hold.mm
@@ -116,9 +117,18 @@ add_library(
   ../load_log.cpp
   ../frame_pacing.cpp
   ../grapple_mod.cpp
+  ../ammo_mod.cpp
   ../view_mod.cpp
   ../speed_mod.cpp
+  ../steer_mod.cpp
+  ../tether_mod.cpp
+  ../target_mod.cpp
   ../pickup_mod.cpp
+  ../wide_mod.cpp
+  ../minimap_mod.cpp
+  ../shader_guard.cpp
+  ../forest_draws.cpp
+  ../small_draws.cpp
 )
 jc2_uses_rexglue(jc2_app)
 target_include_directories(

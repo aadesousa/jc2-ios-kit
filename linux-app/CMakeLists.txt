@@ -17,9 +17,12 @@ rexglue_project(jc2 OUTPUT_DIR generated/default)
 list(FILTER REXGLUE_ENTRYPOINT_GENERATED_SOURCES EXCLUDE REGEX "/jc2_register\\.cpp$")
 
 add_executable(
-  jc2 src/main.cpp src/game_fixes.cpp src/input_script.cpp src/test_stats.cpp
-  src/load_log.cpp src/frame_pacing.cpp src/grapple_mod.cpp
-  src/view_mod.cpp src/speed_mod.cpp src/pickup_mod.cpp
+  jc2 src/main.cpp src/game_fixes.cpp src/input_script.cpp src/test_stats.cpp src/latency_probe.cpp
+  src/load_log.cpp src/frame_pacing.cpp src/grapple_mod.cpp src/ammo_mod.cpp
+  src/view_mod.cpp src/speed_mod.cpp src/steer_mod.cpp src/pickup_mod.cpp src/tether_mod.cpp src/wide_mod.cpp
+  src/minimap_mod.cpp
+  src/target_mod.cpp src/shader_guard.cpp
+  src/forest_draws.cpp src/small_draws.cpp
 )
 rexglue_setup_target(jc2)
 

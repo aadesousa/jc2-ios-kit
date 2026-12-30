@@ -29,6 +29,7 @@
 #include <rex/ui/ui_system.h>
 
 #include "jc2_init.h"
+#include "ammo_mod.h"
 #include "controllers.h"
 #include "cpu_log.h"
 #include "exception_log.h"
@@ -39,12 +40,18 @@
 #include "metal_driver.h"
 #include "metal_options.h"
 #import "overlay_view.h"
+#include "minimap_mod.h"
 #include "pickup_mod.h"
+#include "picture.h"
 #include "pipeline_store.h"
 #include "preferences.h"
 #include "speed_mod.h"
 #include "start_screen.h"
+#include "steer_mod.h"
+#include "target_mod.h"
+#include "tether_mod.h"
 #include "view_mod.h"
+#include "wide_mod.h"
 
 namespace {
 
@@ -146,7 +153,10 @@ std::vector<std::string> Settings(const std::string& documents, const std::strin
 // Runs the game until it ends. Returns what went wrong, or nothing.
 std::string RunGame(const std::string& documents, const std::string& image, const std::string& log,
                     int argc, char** argv) {
-  metal_options::Apply(preferences::Get(preferences::kBackgroundShaders));
+  const picture::Choice& picture = picture::Start();
+  jc2::SetPictureWidth(picture.width);  // wide_mod.cpp
+  metal_options::Apply(preferences::Get(preferences::kBackgroundShaders), picture.shape == picture::Shape::kWide,
+                       picture.sharper);
   const std::vector<std::string> settings = Settings(documents, image, log, argc, argv);
   SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
 
@@ -158,10 +168,24 @@ std::string RunGame(const std::string& documents, const std::string& image, cons
   const bool one_strip = preferences::Get(preferences::kFasterGraphics);
   std::fprintf(stderr, "App: faster graphics %s\n", one_strip ? "on" : "off");
   jc2::SetOneStrip(one_strip);
+  // frame_pacing.cpp: reads the controller as late as the GPU's work on a picture allows.
+  const bool quick_controls = preferences::Get(preferences::kQuickControls);
+  std::fprintf(stderr, "App: quicker controls %s\n", quick_controls ? "on" : "off");
+  jc2::SetShortDelay(quick_controls);
+  jc2::SetGpuClock([]() -> uint64_t {
+    const auto busy = metal_driver::Function<uint64_t (*)()>("RexMetalGpuBusyNanoseconds");
+    return busy ? busy() : 0;
+  });
   // grapple_mod.cpp: the grappling hook of the PC mod.
   const bool long_grapple = preferences::Get(preferences::kLongGrapple);
   std::fprintf(stderr, "App: longer, faster grapple %s\n", long_grapple ? "on" : "off");
   jc2::SetLongGrapple(long_grapple);
+  const bool double_ammo = preferences::Get(preferences::kDoubleAmmo);  // ammo_mod.cpp
+  std::fprintf(stderr, "App: double ammo %s\n", double_ammo ? "on" : "off");
+  jc2::SetDoubleAmmo(double_ammo);
+  const bool free_tether = preferences::Get(preferences::kFreeTether);  // tether_mod.cpp
+  std::fprintf(stderr, "App: free tether %s\n", free_tether ? "on" : "off");
+  jc2::SetFreeTether(free_tether);
   constexpr float kViews[] = {1.0f, 1.2f, 1.4f};  // view_mod.cpp
   const int view = std::clamp(preferences::GetNumber(preferences::kView), 0, 2);
   const bool sprint = preferences::Get(preferences::kFastSprint);
@@ -173,6 +197,16 @@ std::string RunGame(const std::string& documents, const std::string& image, cons
   jc2::SetFastSprint(sprint);
   jc2::SetFastParachute(parachute);
   jc2::SetPickupLights(lights);
+  const bool sharp = preferences::Get(preferences::kSharpSteering);
+  std::fprintf(stderr, "App: sharper steering %s\n", sharp ? "on" : "off");
+  jc2::SetSharpSteering(sharp);
+  const bool target_lights = preferences::Get(preferences::kTargetLights);  // target_mod.cpp
+  std::fprintf(stderr, "App: light columns on last targets %s\n", target_lights ? "on" : "off");
+  jc2::SetTargetLights(target_lights);
+  const bool large_minimap = preferences::Get(preferences::kLargeMinimap);  // minimap_mod.cpp
+  std::fprintf(stderr, "App: minimap %s\n", large_minimap ? "large" : "original");
+  jc2::SetLargeMinimap(large_minimap);
+  jc2::SetMinimapLeft(picture.minimap_left);
   setenv("JC2_LOADLOG", "1", 0);  // load_log.cpp
 
   // The driver asks iOS for the Caches folder in the same way, whatever the runtime's paths say.

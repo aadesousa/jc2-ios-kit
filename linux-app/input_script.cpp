@@ -12,10 +12,11 @@
 //   hold lt              press and keep pressed while the next lines run
 //   release lt
 //   wait 1.5
+//   stamp /work/run/at   write the time (monotonic clock, ms) into a file; tests/latency.py
 //   unplug               take the controller away
 //   plug                 bring a new one
 //
-// Every line except "wait" is followed by a rest of 0.05 s; test tools add these times up.
+// Every line except "wait" and "stamp" is followed by a rest of 0.05 s; test tools add these times up.
 
 #include <SDL3/SDL.h>
 
@@ -207,6 +208,13 @@ void Carry(ScriptedPad& pad, const std::string& line) {
   }
   if (first == "wait") {
     Rest(Number(second).value_or(0));
+    return;
+  }
+  if (first == "stamp") {
+    const auto now = std::chrono::steady_clock::now().time_since_epoch();
+    std::ofstream(second + ".tmp") << std::fixed << std::chrono::duration<double, std::milli>(now).count();
+    std::error_code ignored;
+    std::filesystem::rename(second + ".tmp", second, ignored);
     return;
   }
   if (first == "plug") {

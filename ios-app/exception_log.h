@@ -4,6 +4,8 @@
 
 #import <Foundation/Foundation.h>
 
+#include "shader_guard.h"
+
 #include <atomic>
 #include <cstdio>
 #include <cstdlib>
@@ -37,6 +39,7 @@ inline void Terminate() {
       // the runtime's report names it
     }
   }
+  jc2::shader_guard::Report();
   if (g_next) {
     g_next();
   }

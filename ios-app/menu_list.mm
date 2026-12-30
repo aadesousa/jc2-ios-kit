@@ -6,6 +6,7 @@
 
 #include "controllers.h"
 #include "metal_driver.h"
+#include "picture.h"
 #include "preferences.h"
 #include "vibration.h"
 
@@ -262,24 +263,52 @@ NSArray<MenuRow*>* SettingsRows(bool in_game) {
                       }]];
   [rows addObject:[MenuRow rowWithTitle:@"Test rumble (strong, medium, weak)"
                                  action:^{ vibration::PlayTest(); }]];
-  [rows addObject:[MenuRow toggleWithTitle:at_start(@"Skip intro logos")
-                                       key:preferences::kSkipIntros
+  [rows addObject:[MenuRow toggleWithTitle:at_start(@"Quicker controls")
+                                       key:preferences::kQuickControls
                                        off:@"Off"
                                         on:@"On"
+                                   changed:nil]];
+  [rows addObject:[MenuRow choiceWithTitle:at_start(@"Picture")
+                                       key:preferences::kPicture
+                                   choices:@[ @"Original aspect ratio", @"Widescreen", @"Stretched" ]]];
+  [rows addObject:[MenuRow choiceWithTitle:at_start(@"Camera view")
+                                       key:preferences::kView
+                                   choices:@[ @"Original", @"Wider", @"Widest" ]]];
+  [rows addObject:[MenuRow toggleWithTitle:at_start(@"Minimap")
+                                       key:preferences::kLargeMinimap
+                                       off:@"Original"
+                                        on:@"Large"
+                                   changed:nil]];
+  [rows addObject:[MenuRow toggleWithTitle:at_start(@"Sharper picture")
+                                       key:preferences::kSharperPicture
+                                       off:@"Off"
+                                        on:@"On (MetalFX)"
                                    changed:nil]];
   [rows addObject:[MenuRow toggleWithTitle:at_start(@"Faster graphics, rougher edges")
                                        key:preferences::kFasterGraphics
                                        off:@"Off"
                                         on:@"On"
                                    changed:nil]];
+  [rows addObject:[MenuRow toggleWithTitle:at_start(@"New shaders")
+                                       key:preferences::kBackgroundShaders
+                                       off:@"Wait until ready"
+                                        on:@"Build while playing"
+                                   changed:nil]];
   [rows addObject:[MenuRow toggleWithTitle:at_start(@"Longer, faster grapple (mod)")
                                        key:preferences::kLongGrapple
                                        off:@"Off"
                                         on:@"On"
                                    changed:nil]];
-  [rows addObject:[MenuRow choiceWithTitle:at_start(@"Camera view")
-                                       key:preferences::kView
-                                   choices:@[ @"Original", @"Wider", @"Widest" ]]];
+  [rows addObject:[MenuRow toggleWithTitle:at_start(@"Double ammo")
+                                       key:preferences::kDoubleAmmo
+                                       off:@"Off"
+                                        on:@"On"
+                                   changed:nil]];
+  [rows addObject:[MenuRow toggleWithTitle:at_start(@"Free tether")
+                                       key:preferences::kFreeTether
+                                       off:@"Off"
+                                        on:@"Hold D-pad: down pulls, up cuts"
+                                   changed:nil]];
   [rows addObject:[MenuRow toggleWithTitle:at_start(@"Faster sprint")
                                        key:preferences::kFastSprint
                                        off:@"Off"
@@ -290,40 +319,46 @@ NSArray<MenuRow*>* SettingsRows(bool in_game) {
                                        off:@"Off"
                                         on:@"On"
                                    changed:nil]];
+  [rows addObject:[MenuRow toggleWithTitle:at_start(@"Sharper steering")
+                                       key:preferences::kSharpSteering
+                                       off:@"Off"
+                                        on:@"On"
+                                   changed:nil]];
   [rows addObject:[MenuRow toggleWithTitle:at_start(@"Light columns over pickups")
                                        key:preferences::kPickupLights
                                        off:@"Off"
                                         on:@"On"
                                    changed:nil]];
-  void (^apply)(BOOL) = ^(BOOL) { ApplySettings(); };
-  [rows addObject:[MenuRow toggleWithTitle:@"Picture"
-                                       key:preferences::kFillDisplay
-                                       off:@"Original aspect ratio"
-                                        on:@"Fill screen"
-                                   changed:apply]];
+  [rows addObject:[MenuRow toggleWithTitle:at_start(@"Red light columns on last targets")
+                                       key:preferences::kTargetLights
+                                       off:@"Off"
+                                        on:@"On"
+                                   changed:nil]];
+  [rows addObject:[MenuRow toggleWithTitle:at_start(@"Skip intro logos")
+                                       key:preferences::kSkipIntros
+                                       off:@"Off"
+                                        on:@"On"
+                                   changed:nil]];
   [rows addObject:[MenuRow toggleWithTitle:@"Performance stats"
                                        key:preferences::kPerformanceDisplay
                                        off:@"Off"
                                         on:@"On"
-                                   changed:nil]];
-  [rows addObject:[MenuRow toggleWithTitle:at_start(@"New shaders")
-                                       key:preferences::kBackgroundShaders
-                                       off:@"Wait until ready"
-                                        on:@"Build while playing"
                                    changed:nil]];
   return rows;
 }
 
 void ApplySettings(void) {
   vibration::SetMode(preferences::GetNumber(preferences::kRumble));
-  const bool fill = preferences::Get(preferences::kFillDisplay);
+  const picture::Shape shape = picture::Current().shape;
   if (const auto set_fill = metal_driver::Function<bool (*)(bool)>("RexMetalSetFillDisplay")) {
-    set_fill(fill);
+    // This makes the driver's picture 16:9 and iOS stretch it. The wide one is filled in by kWholeScreen
+    // in metal_options.h.
+    set_fill(shape == picture::Shape::kStretched);
     return;
   }
   auto& registry = rex::GetSettingsRegistry();
   constexpr char kLetterbox[] = "gpu.xenos.present_letterbox";
-  if (registry.Find(kLetterbox) && !registry.SetText(kLetterbox, fill ? "false" : "true")) {
+  if (registry.Find(kLetterbox) && !registry.SetText(kLetterbox, shape == picture::Shape::kOriginal ? "true" : "false")) {
     std::fprintf(stderr, "Settings: %s was refused\n", kLetterbox);
   }
 }

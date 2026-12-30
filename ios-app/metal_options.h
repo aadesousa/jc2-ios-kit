@@ -27,10 +27,17 @@ inline constexpr char kCompileThreads[] = " --metal_compile_thread_qos=user-init
 // slow stretches without new shaders; log_filter.h turns the lines into one summary for 300 pictures.
 inline constexpr char kGpuWaits[] = " --metal_log_frame_gpu_waits=true";
 
+// The game's picture covers the whole of the driver's, without black bars: for the wide picture.
+inline constexpr char kWholeScreen[] = " --present_letterbox=false";
+
+// The picture is enlarged to the screen's pixels by MetalFX. The driver does so only when its own picture has more
+// rows than the game's, for which picture.mm sees to; its factors stay 0, "fit the window".
+inline constexpr char kMetalFx[] = " --metal_presenter_use_metalfx=true";
+
 // Call once, before the runtime starts. The driver is also told to rebuild, before the first
 // picture, everything it saved in earlier sessions. Words a developer put in the variable come
 // last and so win.
-inline void Apply(bool build_while_playing) {
+inline void Apply(bool build_while_playing, bool whole_screen, bool metal_fx) {
   constexpr char kVariable[] = "REX_METAL_OPTIONS";
   std::string words = "--async_shader_compilation=";
   words += build_while_playing ? "true" : "false";
@@ -38,6 +45,12 @@ inline void Apply(bool build_while_playing) {
   words += kGammaTargets;
   words += kCompileThreads;
   words += kGpuWaits;
+  if (whole_screen) {
+    words += kWholeScreen;
+  }
+  if (metal_fx) {
+    words += kMetalFx;
+  }
   if (const char* given = std::getenv(kVariable); given && *given) {
     words += ' ';
     words += given;
